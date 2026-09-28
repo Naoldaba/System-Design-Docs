@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>News Notification System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600&display=swap">
+<style>
+:root{
+  --bg:#F5F3EE; --surface:#FFFFFF; --ink:#1B1A17; --muted:#5E5A50; --line:#DDD8CC;
+  --accent:#9A3B12; --accent-soft:#F6E4D9; --code:#EEEAE0;
+  --ok:#1E7B4F; --warn:#A35A00; --bad:#B3261E;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#12110F; --surface:#1B1A17; --ink:#ECE8DF; --muted:#A8A294; --line:#2F2C26;
+    --accent:#F08A5D; --accent-soft:#35241B; --code:#24221D;
+    --ok:#5CC592; --warn:#F0A63A; --bad:#F2877F;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12110F; --surface:#1B1A17; --ink:#ECE8DF; --muted:#A8A294; --line:#2F2C26;
+  --accent:#F08A5D; --accent-soft:#35241B; --code:#24221D;
+  --ok:#5CC592; --warn:#F0A63A; --bad:#F2877F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;padding-inline:16px;padding-block:0 64px}
+.wrap{max-width:1040px;margin:0 auto}
+header{padding-block:40px 20px;display:grid;gap:14px}
+.eyebrow{font:500 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:600 clamp(26px,4vw,38px)/1.15 "IBM Plex Serif",Georgia,serif;margin:0;text-wrap:balance}
+h2{font-size:22px;margin:0;line-height:1.25;text-wrap:balance}
+h3{font-size:16px;margin:0}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);max-width:70ch}
+.formula{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px;max-width:720px}
+.formula .eq{font:500 15px/1.5 "IBM Plex Mono",monospace}
+.formula .eq b{color:var(--accent);font-weight:500}
+.formula .ex{font:13px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{font:500 13px/1 "IBM Plex Sans",sans-serif;color:var(--ink);text-decoration:none;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+nav a:hover,nav a:focus-visible{border-color:var(--accent);outline:none;color:var(--accent)}
+section{padding-block:36px 8px;display:grid;gap:16px;scroll-margin-top:60px}
+.sec-head{display:grid;gap:6px}
+.sec-head .say{color:var(--muted);font-style:italic}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.diagram pre.mermaid{margin:0;background:transparent;min-width:640px;display:flex;justify-content:center}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);font:500 12px/26px "IBM Plex Mono",monospace;text-align:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent)}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre.sql{margin:0;background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.55 "IBM Plex Mono",ui-monospace,monospace;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.card .rw{font:500 12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+.tag{display:inline-block;font:500 11px/1.2 "IBM Plex Mono",monospace;padding:4px 7px;border-radius:4px;letter-spacing:.03em;white-space:nowrap}
+.tag.ok{color:var(--ok);border:1px solid var(--ok)}
+.tag.warn{color:var(--warn);border:1px solid var(--warn)}
+.tag.bad{color:var(--bad);border:1px solid var(--bad)}
+.callout{border-left:3px solid var(--accent);padding:6px 0 6px 14px}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 "IBM Plex Sans",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+footer{padding-top:40px;color:var(--muted);font-size:13px}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style></head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">System design · Question 15</div>
+  <h1>News Notification System</h1>
+  <p class="lede">The newsroom publishes stories tagged with tickers and topics. Users follow tags. A router turns each story into one job per user shard; each shard's worker finds its followers, inserts one notification per user per story, and hands new ones to per-channel, per-priority delivery workers.</p>
+  <div class="formula" aria-label="Core rule">
+    <div class="eq">one story → <b>256 shard jobs</b> → followers GROUP BY user_id → INSERT <b>(user_id, story_id)</b> ON CONFLICT DO NOTHING</div>
+    <div class="ex">FLASH to ~5M users: rows written in ~10–20 s · pushes ~100 s, bounded by APNs / FCM throughput</div>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#architecture">Architecture</a>
+  <a href="#data">Data model</a>
+  <a href="#flow-overview">End-to-end flow</a>
+  <a href="#flow-a">A · Follow</a>
+  <a href="#flow-b">B · Router</a>
+  <a href="#flow-c">C · Fan-out</a>
+  <a href="#flow-d">D · Deliver</a>
+  <a href="#flow-e">E · Digest</a>
+  <a href="#recovery">Worker crash</a>
+  <a href="#lanes">Priority lanes</a>
+  <a href="#failures">Failure paths</a>
+  <a href="#vs14">Q14 vs Q15</a>
+</nav>
+
+<section id="architecture">
+  <div class="sec-head">
+    <div class="eyebrow">High-level architecture</div>
+    <h2>Route the story, fan out by user shard, deliver per channel</h2>
+    <p class="say">"Matching is a tag lookup. The hard part is one story going to millions of people fast, once each, and breaking news never waiting behind anything."</p>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+    NS["News Service<br/>newsroom"] --> KS[["Kafka: story-events<br/>key = story_id"]]
+    KS --> SR["Story Router<br/>notify?, lane, plan"]
+    SR --> CDB[("Coordination DB<br/>stories")]
+    SR --> KF[["Kafka: fanout-jobs<br/>flash lane / normal lane<br/>one job per shard"]]
+    KF --> FW["Fan-out Workers"]
+    FW <--> SH[("Postgres shards by user_id<br/>follows, users, notifications,<br/>deliveries, fanout_progress")]
+    FW --> RL[("Redis<br/>push caps, user to gateway")]
+    FW --> KD[["Kafka: delivery jobs<br/>per channel + lane"]]
+    KD --> IA["In-app worker"] --> GW["WebSocket Gateways"] --> T["Terminal / web"]
+    KD --> PW["Push worker"] --> AP["APNs / FCM"] --> PH["Phones"]
+    SH --> DG["Digest job<br/>hourly / daily"] --> EM["Email provider"]
+    U["Clients"] -- "REST: follows, prefs, inbox" --> API["Subscription & Inbox API"] --> SH
+</pre>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Story Router</h3><p>Upserts the story. New story, or urgency raised, means notify; a plain update or correction does not. Picks the flash or normal lane and publishes one job per logical shard.</p><div class="rw">writes stories · publishes fanout-jobs</div></div>
+    <div class="card"><h3>Fan-out Workers</h3><p>For (story, shard): read followers of the story's tags in pages of 5,000, apply preferences, insert notifications idempotently, checkpoint, emit delivery jobs for new rows only.</p><div class="rw">reads follows, users · writes notifications, deliveries, fanout_progress</div></div>
+    <div class="card"><h3>Delivery workers</h3><p>Separate pools per channel and per lane. Push uses collapse-id = story_id; retries with backoff, then dead-letter. Retracted stories are suppressed.</p><div class="rw">writes notification_deliveries</div></div>
+    <div class="card"><h3>WebSocket Gateways</h3><p>Live terminal notifications with client acks; an offline client pulls the inbox on reconnect instead of a replay.</p><div class="rw">reads Redis user → gateway</div></div>
+    <div class="card"><h3>Digest job</h3><p>Per user on schedule: unread notifications with a pending DIGEST delivery become one email. Stories read in the terminal drop out.</p><div class="rw">reads notifications · writes deliveries</div></div>
+    <div class="card"><h3>Subscription & Inbox API</h3><p>Follows, preferences, devices, inbox and mark-read, routed to the user's shard by user_id.</p><div class="rw">reads / writes the user's shard</div></div>
+  </div>
+</section>
+
+<section id="data">
+  <div class="sec-head">
+    <div class="eyebrow">Data model</div>
+    <h2>(user_id, story_id) is the inbox row and the dedupe key</h2>
+    <p>Follows, preferences and notifications for a user live on the same shard, so "who follows these tags, and have they been told already?" is one local query and one local insert. Multi-tag matches, story updates and re-run batches all hit the same primary key.</p>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+erDiagram
+    USERS ||--o{ FOLLOWS : "follows"
+    TOPICS ||--o{ FOLLOWS : "followed by"
+    USERS ||--o{ USER_DEVICES : "has"
+    USERS ||--o{ NOTIFICATIONS : "inbox"
+    STORIES ||--o{ NOTIFICATIONS : "one per user"
+    NOTIFICATIONS ||--|{ NOTIFICATION_DELIVERIES : "one per channel"
+    STORIES ||--o{ FANOUT_PROGRESS : "one per shard"
+
+    STORIES {
+      bigint story_id PK
+      int version
+      text headline
+      varchar urgency "FLASH HIGH NORMAL"
+      bigint_array topic_ids
+      varchar status "PUBLISHED RETRACTED"
+      varchar fanout_status
+      smallint shards_done
+    }
+    TOPICS {
+      bigint topic_id PK
+      varchar type "TICKER CATEGORY REGION TOP_NEWS"
+      varchar name "UK type, name"
+    }
+    USERS {
+      bigint user_id PK "shard key"
+      varchar timezone
+      time quiet_start
+      time quiet_end
+      int max_push_per_hour
+      varchar digest_mode
+    }
+    FOLLOWS {
+      bigint user_id PK
+      bigint topic_id PK "index topic_id, user_id"
+      varchar_array channels
+      varchar min_urgency
+      timestamptz muted_until
+    }
+    USER_DEVICES {
+      uuid device_id PK
+      bigint user_id FK
+      text push_token UK
+    }
+    NOTIFICATIONS {
+      bigint user_id PK
+      bigint story_id PK
+      bigint matched_topic
+      varchar urgency
+      timestamptz created_at "daily partitions, 30 days"
+      timestamptz read_at
+    }
+    NOTIFICATION_DELIVERIES {
+      bigint user_id PK
+      bigint story_id PK
+      varchar channel PK
+      varchar status "PENDING SENT SUPPRESSED FAILED"
+      int attempts
+    }
+    FANOUT_PROGRESS {
+      bigint story_id PK
+      smallint shard_id PK
+      bigint last_user_id
+      boolean done
+    }
+</pre>
+  </div>
+</section>
+
+<section id="flow-overview">
+  <div class="sec-head">
+    <div class="eyebrow">End-to-end flow</div>
+    <h2>A FLASH story on Tesla, from the newsroom to a phone</h2>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant N as News Service
+    participant R as Story Router
+    participant F as Fan-out Worker (shard 17)
+    participant DB as Shard 17 DB
+    participant P as Push worker
+    participant A as APNs
+    N->>R: PUBLISHED 55120931, FLASH, topics 88 12 1
+    R->>R: upsert stories: new, lane = flash
+    R->>F: 256 fan-out jobs, one per shard
+    F->>DB: followers of 88 12 1 GROUP BY user_id, page 1
+    F->>DB: INSERT notifications ON CONFLICT DO NOTHING RETURNING
+    F->>DB: INSERT deliveries + checkpoint, one txn
+    F->>P: delivery.push.flash, 500 users per job
+    P->>A: send, collapse-id = 55120931
+    A-->>P: accepted
+    P->>DB: delivery SENT
+</pre>
+  </div>
+</section>
+
+<section id="flow-a">
+  <div class="sec-head">
+    <div class="eyebrow">Flow A · Following a topic</div>
+    <h2>One upsert on the user's shard; nothing else to update</h2>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    A["PUT /v1/follows/88<br/>channels, min_urgency"] --> B{"Topic exists,<br/>under follow cap?"}
+    B -- "no" --> B1["404 / 422"]
+    B -- "yes" --> C["hash user_id to shard"]
+    C --> D["INSERT follows<br/>ON CONFLICT user_id, topic_id DO UPDATE"]
+    D --> E["200 OK"]
+    D --> F["Next story fan-out reads<br/>follows_by_topic on this shard"]
+</pre>
+  </div>
+</section>
+
+<section id="flow-b">
+  <div class="sec-head">
+    <div class="eyebrow">Flow B · Story Router</div>
+    <h2>Decide if the event deserves a notification, then split it by shard</h2>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    E["story-events: story_id, version, event, urgency, topics"] --> T{"Event type"}
+    T -- "RETRACTED" --> X["stories.status = RETRACTED<br/>workers suppress pending sends"]
+    T -- "PUBLISHED / UPDATED" --> U["UPSERT stories RETURNING previous urgency"]
+    U --> N{"New story, or<br/>urgency raised?"}
+    N -- "no: same story, edit" --> S["Update headline only<br/>no new notifications"]
+    N -- "yes" --> L{"Urgency"}
+    L -- "FLASH / HIGH" --> LF["Lane: flash"]
+    L -- "NORMAL" --> LN["Lane: normal"]
+    LF --> P["Publish 256 jobs: story, shard, topics, urgency<br/>fanout_status = RUNNING"]
+    LN --> P
+    P --> C["Commit offset<br/>crash before this = re-publish, harmless"]
+</pre>
+  </div>
+</section>
+
+<section id="flow-c">
+  <div class="sec-head">
+    <div class="eyebrow">Flow C · Fan-out on one shard (the core)</div>
+    <h2>Page through followers, insert idempotently, deliver only what's new</h2>
+    <p class="say">"Every user lives on exactly one shard, so dedupe across a story's tags is local, and 256 workers split a 5M-user story into ~20K users each."</p>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    J["Job: story 55120931, shard 17"] --> K["Read fanout_progress.last_user_id<br/>0 on first run"]
+    K --> Q["SELECT user_id, channels FROM follows<br/>WHERE topic_id IN story topics AND user_id > last<br/>AND urgency passes AND not muted<br/>GROUP BY user_id ORDER BY user_id LIMIT 5000"]
+    Q --> E{"Rows?"}
+    E -- "none" --> DN["done = true, shards_done + 1"]
+    E -- "yes" --> PR["Apply prefs: quiet hours drop PUSH<br/>Redis push cap: over = SUPPRESSED"]
+    PR --> I["INSERT notifications ... ON CONFLICT DO NOTHING<br/>RETURNING user_id = only new users"]
+    I --> D["INSERT deliveries PENDING<br/>+ checkpoint last_user_id, same txn"]
+    D --> O["Publish delivery jobs for new users<br/>in_app / push, lane, 500 per job"]
+    O --> Q
+</pre>
+  </div>
+  <pre class="sql">INSERT INTO notifications (user_id, story_id, matched_topic, urgency, created_at)
+VALUES ...                                  -- one page, up to 5,000 users
+ON CONFLICT (user_id, story_id) DO NOTHING  -- multi-tag, updated story, re-run batch
+RETURNING user_id;                          -- only these get delivery jobs</pre>
+</section>
+
+<section id="flow-d">
+  <div class="sec-head">
+    <div class="eyebrow">Flow D · Delivering on each channel</div>
+    <h2>Check, send with a collapse id, retry, dead-letter</h2>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    J["Delivery job: story_id, user_ids, channel, lane"] --> R{"Story RETRACTED?"}
+    R -- "yes" --> R1["SUPPRESSED"]
+    R -- "no" --> S{"Delivery already SENT?"}
+    S -- "yes" --> S1["Redelivered job: skip"]
+    S -- "no" --> L{"NORMAL and over 30 min late?"}
+    L -- "yes" --> L1["Inbox only: SUPPRESSED push"]
+    L -- "no" --> C{"Channel"}
+    C -- "IN_APP" --> I["Gateway from Redis, send over WS<br/>SENT on ack, offline stays PENDING"]
+    C -- "PUSH" --> P["Token bucket per provider<br/>APNs / FCM, collapse-id = story_id"]
+    I --> OK{"Success?"}
+    P --> OK
+    OK -- "yes" --> Y["SENT"]
+    OK -- "invalid token" --> T["Delete device row"]
+    OK -- "transient" --> Z{"attempts below max?"}
+    Z -- "yes" --> Z1["Retry 1 s, 5 s, 30 s, 2 min"]
+    Z1 -.-> C
+    Z -- "no" --> DL["FAILED + dead-letter"]
+</pre>
+  </div>
+</section>
+
+<section id="flow-e">
+  <div class="sec-head">
+    <div class="eyebrow">Flow E · Digest and delivery states</div>
+    <h2>Everything suppressed from push still reaches the inbox and the digest</h2>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> PENDING: fan-out inserts delivery row
+    PENDING --> SENT: provider accepted / client acked
+    PENDING --> SUPPRESSED: quiet hours, push cap, stale, retracted
+    PENDING --> PENDING: transient error, retry
+    PENDING --> FAILED: retries exhausted, dead-letter
+    SENT --> [*]
+    SUPPRESSED --> [*]: still visible in inbox and digest
+    FAILED --> [*]
+</pre>
+  </div>
+  <ol class="steps">
+    <li><p>Hourly, one digest job per shard selects users whose digest is due in their timezone.</p></li>
+    <li><p>It picks unread notifications with a pending <code>DIGEST</code> delivery, top N by urgency then time, and sends one email with idempotency key <code>digest:{user}:{period}</code>.</p></li>
+    <li><p>Stories already read in the terminal (<code>read_at</code> set) are left out.</p></li>
+  </ol>
+</section>
+
+<section id="recovery">
+  <div class="sec-head">
+    <div class="eyebrow">Deep dive · Fan-out worker crash</div>
+    <h2>Resume from the checkpoint; the primary key absorbs the replayed page</h2>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+    participant K as fanout-jobs
+    participant W1 as Worker (old)
+    participant DB as Shard 17 DB
+    participant W2 as Worker (new)
+    K->>W1: story 55120931, shard 17
+    W1->>DB: page 1 users 1 to 5000, commit, checkpoint 5000
+    W1->>DB: page 2 insert, commit, checkpoint 10000
+    W1->>W1: crash before publishing page 2 jobs, job not acked
+    K->>W2: same job redelivered
+    W2->>DB: read checkpoint 10000
+    Note over W2: page 2 delivery rows are PENDING,<br/>a sweeper re-publishes PENDING rows older than 1 min
+    W2->>DB: page 3 users after 10000
+    W2->>DB: INSERT ON CONFLICT DO NOTHING, all new
+</pre>
+  </div>
+  <p class="callout">If the checkpoint commit itself was lost, the page re-runs and <code>RETURNING</code> returns no rows for users already inserted, so nobody gets a second delivery job.</p>
+</section>
+
+<section id="lanes">
+  <div class="sec-head">
+    <div class="eyebrow">Deep dive · Priority lanes</div>
+    <h2>Breaking news never queues behind an earnings story</h2>
+    <p class="say">"Separate topics and separate worker pools at every stage. The flash pool is mostly idle, and that's the price of the guarantee."</p>
+  </div>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+    SR["Story Router"] -- "FLASH / HIGH" --> FF[["fanout-jobs.flash"]]
+    SR -- "NORMAL" --> FN[["fanout-jobs.normal<br/>earnings story backlog"]]
+    FF --> WF["Flash fan-out pool<br/>reserved"]
+    FN --> WN["Normal fan-out pool<br/>autoscale on lag"]
+    WF --> PF[["delivery.push.flash"]]
+    WN --> CO["Per-user coalescing<br/>2-min window"] --> PN[["delivery.push.normal"]]
+    PF --> PWF["Push workers flash<br/>reserved provider quota"]
+    PN --> PWN["Push workers normal"]
+</pre>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Stage for a 5M-user FLASH story</th><th>Rough time</th><th>Limit</th></tr></thead>
+      <tbody>
+        <tr><td>Router: upsert + 256 jobs</td><td>milliseconds</td><td><span class="tag ok">none</span></td></tr>
+        <tr><td>Fan-out: 256 shards × ~20K users, 5,000-row batches</td><td>~10–20 s</td><td><span class="tag ok">shard DB writes</span></td></tr>
+        <tr><td>First in-app messages</td><td>~1 s</td><td><span class="tag ok">sent as each page commits</span></td></tr>
+        <tr><td>5M pushes at ~50K/s</td><td>~100 s</td><td><span class="tag warn">APNs / FCM throughput</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="failures">
+  <div class="sec-head">
+    <div class="eyebrow">Failure paths</div>
+    <h2>Where each failure is caught</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>What goes wrong</th><th>What happens</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Story matches AAPL, Tech and Top News for one user</td><td>GROUP BY user_id, then PK (user_id, story_id)</td><td><span class="tag ok">one notification</span></td></tr>
+        <tr><td>Story updated three times</td><td>Router notifies again only if urgency rose; PK skips users already told</td><td><span class="tag ok">one notification</span></td></tr>
+        <tr><td>Router crashes after publishing jobs</td><td>Event re-read, jobs re-published, PK absorbs them</td><td><span class="tag ok">no double</span></td></tr>
+        <tr><td>Fan-out worker crashes mid-shard</td><td>Job redelivered, resume from checkpoint; sweeper re-publishes old PENDING rows</td><td><span class="tag warn">seconds late, not missed</span></td></tr>
+        <tr><td>One shard DB down</td><td>Its jobs retry in Kafka; other shards proceed</td><td><span class="tag warn">1/16 of users late</span></td></tr>
+        <tr><td>Push job redelivered</td><td>Skip SENT rows; collapse-id = story_id at the provider</td><td><span class="tag ok">no visible duplicate</span></td></tr>
+        <tr><td>Worker dies after APNs accepted</td><td>Retry sends again, collapse-id replaces it on the device</td><td><span class="tag warn">rare, mostly invisible</span></td></tr>
+        <tr><td>Story retracted after publish</td><td>Pending sends suppressed; in-app retract message; inbox hides it</td><td><span class="tag warn">delivered push can't be recalled</span></td></tr>
+        <tr><td>Push provider outage</td><td>Backoff, then dead-letter; in-app and digest unaffected</td><td><span class="tag warn">push delayed</span></td></tr>
+        <tr><td>User offline for two days</td><td>Inbox pull with unread count on reconnect, no WS replay</td><td><span class="tag ok">nothing lost</span></td></tr>
+        <tr><td>News feed stalls</td><td>No events, no notifications; lag metric pages on-call</td><td><span class="tag bad">waits for newsroom</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="vs14">
+  <div class="sec-head">
+    <div class="eyebrow">If the interviewer compares</div>
+    <h2>Q14 stock alerts vs Q15 news notifications</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th></th><th>Q14 stock alerts</th><th>Q15 news notifications</th></tr></thead>
+      <tbody>
+        <tr><td>Trigger</td><td>Continuous price stream, 100K updates/s</td><td>Discrete stories, ~5K per day</td></tr>
+        <tr><td>Per-user rule</td><td>Private threshold</td><td>Shared tag (follow)</td></tr>
+        <tr><td>Hard part</td><td>Matching: which thresholds did this tick cross</td><td>Fan-out: one story to millions, fast</td></tr>
+        <tr><td>Dedupe key</td><td>(alert_id, generation)</td><td>(user_id, story_id)</td></tr>
+        <tr><td>Burst</td><td>Crash fires millions of different alerts</td><td>One FLASH story targets millions at once</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="callout">Q16 (news feed) is the pull side of the same follows; Q30 (notification service) generalizes Flow D into a platform. Neither is a duplicate.</p>
+</section>
+
+<footer>Full written answer with API examples, deep dive, follow-up questions and learning notes: q15-news-notification-system.md in the project's system-design folder.</footer>
+</div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({startOnLoad:false, theme: dark ? "dark" : "neutral", securityLevel:"strict"});
+await mermaid.run({querySelector:"pre.mermaid"});
+</script>
+</body></html>
